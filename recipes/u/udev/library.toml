@@ -10,6 +10,7 @@ sha256_source = "tofu"
 output_type = "library"
 libname = "udev"
 [dependencies]
+libcap = ""
 
 [build-dependencies]
 gperf = ""

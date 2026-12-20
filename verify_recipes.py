@@ -290,7 +290,12 @@ class Verifier:
                                capture_output=True, text=True)
         if built.returncode != 0:
             return [f"link probe failed: {built.stderr.strip()[:300]}"]
-        ran = subprocess.run([str(output)], capture_output=True, text=True)
+        # Like coffee, expose the library directory: an installed library
+        # may need a sibling (gio -> gmodule) that no RUNPATH names.
+        lib = prefix / recipe_usage(self.registry.data(name))["lib_dir"]
+        env = {**os.environ, "LD_LIBRARY_PATH": str(lib)}
+        ran = subprocess.run([str(output)], capture_output=True, text=True,
+                             env=env)
         output.unlink(missing_ok=True)
         if ran.returncode != 0:
             return [f"link probe does not run: {ran.stderr.strip()[:300]}"]
