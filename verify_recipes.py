@@ -286,14 +286,17 @@ class Verifier:
         command = self.registry.probe_command(name, prefix, output)
         if command is None:
             return []
+        # Like coffee, expose the library directories: an installed library
+        # may need a sibling (gio -> gmodule) or a dependency's library
+        # (gtk -> atk -> atspi) that no RUNPATH names, at link and run time.
+        lib = prefix / recipe_usage(self.registry.data(name))["lib_dir"]
+        env = build_env(self.registry, self.root, self.registry.closure(name))
+        env["LD_LIBRARY_PATH"] = os.pathsep.join(
+            filter(None, [str(lib), env["LD_LIBRARY_PATH"]]))
         built = subprocess.run(command, input=PROBE_SOURCE,
-                               capture_output=True, text=True)
+                               capture_output=True, text=True, env=env)
         if built.returncode != 0:
             return [f"link probe failed: {built.stderr.strip()[:300]}"]
-        # Like coffee, expose the library directory: an installed library
-        # may need a sibling (gio -> gmodule) that no RUNPATH names.
-        lib = prefix / recipe_usage(self.registry.data(name))["lib_dir"]
-        env = {**os.environ, "LD_LIBRARY_PATH": str(lib)}
         ran = subprocess.run([str(output)], capture_output=True, text=True,
                              env=env)
         output.unlink(missing_ok=True)
